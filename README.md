@@ -8,52 +8,52 @@ The system is a **three-layer collaborative ranking engine**: an offline batch p
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│                      OFFLINE PIPELINE                         │
-│                                                               │
-│  Crystallize ──→ index-products ──→ data/categories/          │
+│                      OFFLINE PIPELINE                        │
+│                                                              │
+│  Crystallize ──→ index-products ──→ data/categories/         │
 │  Discovery API                      (56 JSON shards, ~4.6k   │
-│                                      products)                │
-│                                                               │
-│  Crystallize ──→ collect-signals ──→ data/signals.json        │
-│  Shop Cart API                      (per-SKU: cart count,     │
-│                                      orders, conversion rate, │
-│                                      revenue)                 │
-│                                                               │
-│  category shard ─┐                                            │
-│  + signals ──────┤──→ Claude Sonnet 4.6 ──→ data/rankings/    │
-│  + prompt ───────┘    (batches of 50)       (scored JSON,     │
-│                                              0.0–1.0 per SKU) │
+│                                      products)               │
+│                                                              │
+│  Crystallize ──→ collect-signals ──→ data/signals.json       │
+│  Shop Cart API                      (per-SKU: cart count,    │
+│                                      orders, conversion rate,│
+│                                      revenue)                │
+│                                                              │
+│  category shard ─┐                                           │
+│  + signals ──────┤──→ Claude Sonnet 4.6 ──→ data/rankings/   │
+│  + prompt ───────┘    (batches of 50)       (scored JSON,    │
+│                                              0.0–1.0 per SKU)│
 └──────────────────────────────────────────────────────────────┘
                               │
                               ▼
 ┌──────────────────────────────────────────────────────────────┐
-│                   RUNTIME STOREFRONT                          │
-│                                                               │
+│                   RUNTIME STOREFRONT                         │
+│                                                              │
 │  data/rankings/*.json ──→ data.ts ──→ SSR pages              │
-│  (pre-computed scores)    (in-memory   (first 25 products)    │
-│                            cache)                             │
-│                              │                                │
-│                              ├──→ /api/products (pagination)  │
-│                              ├──→ /api/cart (Crystallize)     │
-│                              └──→ /api/co-purchase (graph)    │
+│  (pre-computed scores)    (in-memory   (first 25 products)   │
+│                            cache)                            │
+│                              │                               │
+│                              ├──→ /api/products (pagination) │
+│                              ├──→ /api/cart (Crystallize)    │
+│                              └──→ /api/co-purchase (graph)   │
 └──────────────────────────────────────────────────────────────┘
                               │
                               ▼
 ┌──────────────────────────────────────────────────────────────┐
-│                  CLIENT-SIDE TASTE ENGINE                      │
-│                                                               │
-│  AddToCartButton ──→ recordTaste() ──→ localStorage profile   │
-│                      (artist × 2,       { artists: {}, genres:│
-│                       subgenre × 1,       {}, items: [] }     │
-│                       time decay)                             │
-│                              │                                │
-│  /api/co-purchase ──→ setCoPurchaseData() ──→ graph in memory │
-│                              │                                │
-│  profileToVector() ──→ cosine similarity ──→ re-sorted grid   │
-│  productToVector()    (decay-weighted,       ★ For you badge  │
-│    + co-purchase        multi-dimensional                     │
-│    expansion            distance, 0–1)                        │
-│                                                               │
+│                  CLIENT-SIDE TASTE ENGINE                    │
+│                                                              │
+│  AddToCartButton ──→ recordTaste() ──→ localStorage profile  │
+│                      (artist × 2,       { artists: {},       │
+│                       subgenre × 1,       genres: {},        │
+│                       time decay)         items: [] }        │
+│                              │                               │
+│  /api/co-purchase ──→ setCoPurchaseData() ──→ graph in memory│
+│                              │                               │
+│  profileToVector() ──→ cosine similarity ──→ re-sorted grid  │
+│  productToVector()    (decay-weighted,       ★ For you badge │
+│    + co-purchase        multi-dimensional                    │
+│    expansion            distance, 0–1)                       │
+│                                                              │
 │  finalScore = relevance + 0.3 × cosineSim(profile, product)  │
 └──────────────────────────────────────────────────────────────┘
 ```

@@ -88,7 +88,10 @@ export function ProductCard({
       )}
 
       {/* ── Debug overlay (stops above the Add to Cart button) ── */}
-      <div className="absolute inset-x-0 top-0 bottom-12 z-20 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity duration-200 flex flex-col">
+      <Link
+        href={`/product/${sku}`}
+        className="absolute inset-x-0 top-0 bottom-12 z-20 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity duration-200 flex flex-col cursor-pointer"
+      >
         <div className="absolute inset-0 bg-black/90 backdrop-blur-sm rounded-b-lg" />
 
         <div className="relative z-10 flex flex-col h-full p-3 overflow-y-auto debug-overlay-content">
@@ -169,7 +172,7 @@ export function ProductCard({
             </p>
           </div>
         </div>
-      </div>
+      </Link>
 
       <Link href={`/product/${sku}`} className="flex flex-col flex-1">
         <div className="relative aspect-square bg-zinc-900 overflow-hidden">

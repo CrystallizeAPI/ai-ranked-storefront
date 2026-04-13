@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relevance is All You Need</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #09090b;
+    --surface: #18181b;
+    --border: #27272a;
+    --zinc-400: #a1a1aa;
+    --zinc-500: #71717a;
+    --zinc-600: #52525b;
+    --zinc-300: #d4d4d8;
+    --zinc-100: #f4f4f5;
+    --crimson: #dc2626;
+    --crimson-soft: rgba(220, 38, 38, 0.15);
+    --emerald: #10b981;
+    --amber: #f59e0b;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--zinc-100);
+    font-family: 'Inter', system-ui, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  .slide {
+    display: none;
+    height: 100vh;
+    width: 100vw;
+    padding: 80px;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+  }
+
+  .slide.active { display: flex; }
+
+  /* Slide counter */
+  .counter {
+    position: fixed;
+    bottom: 32px;
+    right: 40px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--zinc-600);
+    letter-spacing: 0.1em;
+    z-index: 10;
+  }
+
+  /* Progress bar */
+  .progress {
+    position: fixed;
+    top: 0; left: 0;
+    height: 2px;
+    background: var(--crimson);
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 10;
+  }
+
+  /* Nav hint */
+  .nav-hint {
+    position: fixed;
+    bottom: 32px;
+    left: 40px;
+    font-size: 11px;
+    color: var(--zinc-600);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    z-index: 10;
+  }
+
+  /* Typography */
+  h1 {
+    font-size: clamp(48px, 6vw, 80px);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    margin-bottom: 24px;
+  }
+
+  h2 {
+    font-size: clamp(36px, 4vw, 56px);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 32px;
+  }
+
+  h3 {
+    font-size: clamp(20px, 2vw, 28px);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    margin-bottom: 20px;
+    color: var(--zinc-300);
+  }
+
+  .subtitle {
+    font-size: clamp(18px, 2vw, 24px);
+    color: var(--zinc-500);
+    font-weight: 300;
+    line-height: 1.5;
+    max-width: 700px;
+  }
+
+  .accent { color: var(--crimson); }
+  .dim { color: var(--zinc-500); }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .emerald { color: var(--emerald); }
+  .amber { color: var(--amber); }
+
+  /* Comparison list (Slide 2) */
+  .bad-list {
+    list-style: none;
+    margin: 32px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .bad-list li {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: clamp(18px, 2vw, 24px);
+    color: var(--zinc-400);
+  }
+
+  .bad-list .method {
+    width: 200px;
+    color: var(--zinc-300);
+    font-weight: 500;
+  }
+
+  .bad-list .verdict {
+    color: var(--zinc-600);
+    font-weight: 300;
+  }
+
+  .bad-list .x {
+    color: var(--crimson);
+    font-weight: 600;
+    font-size: 18px;
+    width: 20px;
+    text-align: center;
+  }
+
+  /* Layer cards (Slide 3) */
+  .layers {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-width: 900px;
+  }
+
+  .layer-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px 32px;
+    background: var(--surface);
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+    transition: border-color 0.3s;
+  }
+
+  .layer-card:hover { border-color: var(--crimson); }
+
+  .layer-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    color: var(--crimson);
+    background: var(--crimson-soft);
+    padding: 4px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .layer-card h4 {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .layer-card p {
+    font-size: 15px;
+    color: var(--zinc-500);
+    line-height: 1.5;
+  }
+
+  .layer-card .tag {
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    padding: 3px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    color: var(--zinc-500);
+  }
+
+  /* Prompt block (Slide 4) */
+  .prompt-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px 36px;
+    max-width: 750px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(13px, 1.4vw, 16px);
+    line-height: 1.7;
+    color: var(--zinc-400);
+  }
+
+  .prompt-block .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--zinc-600);
+    margin-bottom: 16px;
+    display: block;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .prompt-block .score-line {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    color: var(--emerald);
+    font-weight: 500;
+  }
+
+  .prompt-block .reason-line {
+    color: var(--zinc-500);
+    font-style: italic;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    margin-top: 8px;
+  }
+
+  /* Vector visualisation (Slide 5) */
+  .vector-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 12px 0;
+  }
+
+  .dim-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    transition: border-color 0.3s;
+  }
+
+  .dim-pill:hover { border-color: var(--crimson); }
+
+  .dim-pill .key { color: var(--zinc-400); }
+  .dim-pill .val { color: var(--crimson); font-weight: 600; }
+
+  .formula-box {
+    margin-top: 40px;
+    padding: 28px 32px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    max-width: 600px;
+  }
+
+  .formula-box .formula {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(16px, 2vw, 22px);
+    color: var(--zinc-300);
+    text-align: center;
+    line-height: 1.8;
+  }
+
+  .formula-box .formula .numerator {
+    border-bottom: 2px solid var(--zinc-600);
+    padding-bottom: 4px;
+    display: inline-block;
+  }
+
+  /* Vector arrow above letter */
+  .vec {
+    position: relative;
+    display: inline-block;
+    padding-top: 0.2em;
+  }
+  .vec::before {
+    content: '\2192';
+    position: absolute;
+    top: -0.45em;
+    left: 0;
+    right: 0;
+    font-size: 0.55em;
+    text-align: center;
+    line-height: 1;
+  }
+
+  /* Decay table (Slide 5) */
+  .decay-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 6px 0;
+  }
+
+  .decay-label {
+    width: 100px;
+    font-size: 14px;
+    color: var(--zinc-400);
+    text-align: right;
+  }
+
+  .decay-bar-bg {
+    flex: 1;
+    max-width: 300px;
+    height: 8px;
+    background: var(--surface);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .decay-bar {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .decay-pct {
+    width: 50px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--zinc-500);
+  }
+
+  /* Final formula slide */
+  .big-formula {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(24px, 3vw, 40px);
+    line-height: 2;
+    color: var(--zinc-300);
+    margin: 32px 0;
+  }
+
+  .big-formula .line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .big-formula .annotation {
+    font-family: 'Inter', sans-serif;
+    font-size: clamp(13px, 1.4vw, 16px);
+    color: var(--zinc-600);
+    font-weight: 300;
+    margin-left: 8px;
+  }
+
+  .bullet-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px 40px;
+    margin-top: 32px;
+    max-width: 700px;
+  }
+
+  .bullet-grid .bullet {
+    font-size: 16px;
+    color: var(--zinc-500);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .bullet-grid .bullet .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--crimson);
+    flex-shrink: 0;
+  }
+
+  /* Animations */
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .slide.active .animate {
+    animation: fadeInUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+
+  .slide.active .d1 { animation-delay: 0.1s; }
+  .slide.active .d2 { animation-delay: 0.25s; }
+  .slide.active .d3 { animation-delay: 0.4s; }
+  .slide.active .d4 { animation-delay: 0.55s; }
+  .slide.active .d5 { animation-delay: 0.7s; }
+  .slide.active .d6 { animation-delay: 0.85s; }
+  .slide.active .d7 { animation-delay: 1.0s; }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+<div class="counter" id="counter"></div>
+<div class="nav-hint">← → to navigate</div>
+
+<!-- ============================================================ -->
+<!-- SLIDE 1 — Title -->
+<!-- ============================================================ -->
+<div class="slide" id="s1">
+  <div>
+    <h1 class="animate d1">Relevance is All<br>You Need<span class="accent">.</span></h1>
+    <p class="subtitle animate d2">Building an AI ranking engine with Claude,<br>cosine similarity &amp; exponential decay.</p>
+    <p class="subtitle animate d3" style="margin-top: 32px; font-size: 16px; color: var(--zinc-600);">
+      4,600 vinyl records · 56 categories · zero runtime AI calls
+    </p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SLIDE 2 — The Problem -->
+<!-- ============================================================ -->
+<div class="slide" id="s2">
+  <div>
+    <p class="mono animate d1" style="font-size: 13px; color: var(--crimson); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 16px;">The Problem</p>
+    <h2 class="animate d2">Which records should<br>you see first?</h2>
+    <ul class="bad-list">
+      <li class="animate d3"><span class="x">✕</span> <span class="method">Alphabetical</span> <span class="verdict">No taste.</span></li>
+      <li class="animate d4"><span class="x">✕</span> <span class="method">Price</span> <span class="verdict">Race to the bottom.</span></li>
+      <li class="animate d5"><span class="x">✕</span> <span class="method">Newest first</span> <span class="verdict">Ignores demand.</span></li>
+      <li class="animate d6"><span class="x">✕</span> <span class="method">Manual curation</span> <span class="verdict">Doesn't scale to 4,600 SKUs.</span></li>
+    </ul>
+    <p class="animate d7" style="font-size: 22px; color: var(--zinc-300); margin-top: 16px;">→ What if the catalog <span class="accent">ranked itself</span>?</p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SLIDE 3 — Three Layers -->
+<!-- ============================================================ -->
+<div class="slide" id="s3">
+  <div>
+    <p class="mono animate d1" style="font-size: 13px; color: var(--crimson); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 16px;">Architecture</p>
+    <h2 class="animate d2">Three layers<span class="accent">.</span></h2>
+    <div class="layers">
+      <div class="layer-card animate d3">
+        <span class="layer-num">01 · OFFLINE</span>
+        <div>
+          <h4>Claude Batch Ranking</h4>
+          <p>Scores every product 0–1 using metadata + purchase signals + co-purchase graph. Runs once, produces static JSON.</p>
+          <span class="tag">zero runtime cost</span>
+        </div>
+      </div>
+      <div class="layer-card animate d4">
+        <span class="layer-num">02 · SERVER</span>
+        <div>
+          <h4>Static JSON Storefront</h4>
+          <p>Next.js reads pre-computed rankings at startup. SSR first 25, infinite scroll the rest. No API calls to Crystallize or Anthropic.</p>
+          <span class="tag">fast · cacheable</span>
+        </div>
+      </div>
+      <div class="layer-card animate d5">
+        <span class="layer-num">03 · CLIENT</span>
+        <div>
+          <h4>Taste Engine</h4>
+          <p>Cosine similarity in the browser. Decay-weighted. Co-purchase expanded. Your taste profile lives in localStorage.</p>
+          <span class="tag">personal · real-time · private</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SLIDE 4 — What Claude Sees -->
+<!-- ============================================================ -->
+<div class="slide" id="s4">
+  <div>
+    <p class="mono animate d1" style="font-size: 13px; color: var(--crimson); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 16px;">Layer 1 · Offline Pipeline</p>
+    <h2 class="animate d2">What Claude sees<span class="accent">.</span></h2>
+    <div class="prompt-block animate d3">
+      <span class="label">Prompt input (1 of 50 products)</span>
+      SKU: <span style="color: var(--zinc-300)">4174375</span><br>
+      <span style="color: var(--zinc-100)">"Back In Black"</span> | AC/DC | <span class="accent">$38.99</span><br>
+      carts: 12, orders: 3, conv: 25%<br>
+      <br>
+      Bought together with:<br>
+      &nbsp;&nbsp;"Highway to Hell" <span class="dim">(8× co-carted, J=0.42)</span><br>
+      &nbsp;&nbsp;"Paranoid" <span class="dim">(5× co-carted, J=0.28)</span>
+      <div class="score-line">→ Score: 0.92</div>
+      <div class="reason-line">"Iconic hard rock album with strong conversion rate and co-purchase clustering with genre staples"</div>
+    </div>
+    <p class="animate d4" style="margin-top: 20px; font-size: 14px; color: var(--zinc-600);">
+      6 factors: genre fit · artist reputation · price · purchase signals · co-purchase patterns · description quality
+    </p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SLIDE 5 — The Taste Vector -->
+<!-- ============================================================ -->
+<div class="slide" id="s5">
+  <div>
+    <p class="mono animate d1" style="font-size: 13px; color: var(--crimson); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 16px;">Layer 3 · Taste Engine</p>
+    <h2 class="animate d2">Your taste is a vector<span class="accent">.</span></h2>
+    <h3 class="animate d3" style="margin-bottom: 8px;">You add 3 Funk records →</h3>
+    <div class="vector-row animate d3">
+      <span class="dim-pill"><span class="key">artist:James Brown</span> <span class="val">4</span></span>
+      <span class="dim-pill"><span class="key">artist:Parliament</span> <span class="val">2</span></span>
+      <span class="dim-pill"><span class="key">genre:funk</span> <span class="val">3</span></span>
+      <span class="dim-pill"><span class="key">genre:pfunk</span> <span class="val">1</span></span>
+    </div>
+    <p class="animate d4" style="font-size: 16px; color: var(--zinc-500); margin: 20px 0 8px;">
+      Every product is also a vector. We compute the angle between them:
+    </p>
+    <div class="formula-box animate d4">
+      <div class="formula">
+        sim = <span class="numerator"><span class="vec">u</span> · <span class="vec">p</span></span> / (|<span class="vec">u</span>| · |<span class="vec">p</span>|)
+      </div>
+    </div>
+    <p class="animate d5" style="font-size: 16px; color: var(--zinc-500); margin-top: 24px;">
+      Close angle → similar taste → <span class="accent">ranked up</span>.
+    </p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SLIDE 6 — Time Decay -->
+<!-- ============================================================ -->
+<div class="slide" id="s6">
+  <div>
+    <p class="mono animate d1" style="font-size: 13px; color: var(--crimson); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 16px;">Layer 3 · Decay</p>
+    <h2 class="animate d2">Your taste has<br>a half-life<span class="accent">.</span></h2>
+    <h3 class="animate d3" style="color: var(--zinc-500); font-weight: 300;">w(t) = e<sup>−0.5t</sup></h3>
+    <div style="margin-top: 24px;">
+      <div class="decay-row animate d3">
+        <span class="decay-label">Now</span>
+        <div class="decay-bar-bg"><div class="decay-bar" style="width: 100%; background: var(--emerald);"></div></div>
+        <span class="decay-pct" style="color: var(--emerald);">100%</span>
+      </div>
+      <div class="decay-row animate d4">
+        <span class="decay-label">1 month</span>
+        <div class="decay-bar-bg"><div class="decay-bar" style="width: 61%; background: var(--emerald);"></div></div>
+        <span class="decay-pct">61%</span>
+      </div>
+      <div class="decay-row animate d4">
+        <span class="decay-label">2 months</span>
+        <div class="decay-bar-bg"><div class="decay-bar" style="width: 37%; background: var(--amber);"></div></div>
+        <span class="decay-pct">37%</span>
+      </div>
+      <div class="decay-row animate d5">
+        <span class="decay-label">3 months</span>
+        <div class="decay-bar-bg"><div class="decay-bar" style="width: 22%; background: var(--amber);"></div></div>
+        <span class="decay-pct">22%</span>
+      </div>
+      <div class="decay-row animate d5">
+        <span class="decay-label">4 months</span>
+        <div class="decay-bar-bg"><div class="decay-bar" style="width: 14%; background: var(--crimson);"></div></div>
+        <span class="decay-pct">14%</span>
+      </div>
+      <div class="decay-row animate d6">
+        <span class="decay-label">6 months</span>
+        <div class="decay-bar-bg"><div class="decay-bar" style="width: 5%; background: var(--crimson);"></div></div>
+        <span class="decay-pct" style="color: var(--crimson);">5% → 0</span>
+      </div>
+    </div>
+    <p class="animate d7" style="margin-top: 28px; font-size: 16px; color: var(--zinc-500); max-width: 600px; line-height: 1.6;">
+      Recent purchases dominate. Old signals fade. The vector <span class="accent">rotates</span> toward your current taste — even without new interactions.
+    </p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SLIDE 7 — Co-Purchase Expansion -->
+<!-- ============================================================ -->
+<div class="slide" id="s7">
+  <div>
+    <p class="mono animate d1" style="font-size: 13px; color: var(--crimson); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 16px;">Co-Purchase Graph</p>
+    <h2 class="animate d2">Products you never added<br>start scoring higher<span class="accent">.</span></h2>
+    <div class="prompt-block animate d3" style="max-width: 800px;">
+      <span class="label">productVector("Abbey Road")</span>
+      <span style="color: var(--zinc-100)">artist:The Beatles</span> <span class="dim">← direct</span> &nbsp;&nbsp;<span class="val" style="color: var(--crimson)">2.0</span><br>
+      <span style="color: var(--zinc-100)">genre:pop-rock</span> <span class="dim">← direct</span> &nbsp;&nbsp;<span class="val" style="color: var(--crimson)">1.0</span><br>
+      <span style="color: var(--amber)">artist:John Lennon</span> <span class="dim">← co-purchase (J × decay × weight)</span> &nbsp;&nbsp;<span style="color: var(--amber)">0.7</span><br>
+      <span style="color: var(--amber)">artist:Pink Floyd</span> <span class="dim">← co-purchase</span> &nbsp;&nbsp;<span style="color: var(--amber)">0.4</span>
+    </div>
+    <p class="animate d4" style="margin-top: 24px; font-size: 16px; color: var(--zinc-500); max-width: 700px; line-height: 1.6;">
+      Products frequently bought together develop <span style="color: var(--zinc-300)">overlapping vector representations</span> — they form natural clusters, even without sharing artist or genre.
+    </p>
+    <p class="animate d5" style="margin-top: 12px; font-size: 14px; color: var(--zinc-600);">
+      Jaccard similarity: J(A,B) = |carts(A) ∩ carts(B)| / |carts(A) ∪ carts(B)|
+    </p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SLIDE 8 — The Formula -->
+<!-- ============================================================ -->
+<div class="slide" id="s8">
+  <div>
+    <p class="mono animate d1" style="font-size: 13px; color: var(--crimson); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 16px;">Putting It Together</p>
+    <h2 class="animate d2">The formula<span class="accent">.</span></h2>
+    <div class="big-formula">
+      <div class="line animate d3">
+        <span>finalScore =</span>
+      </div>
+      <div class="line animate d4" style="padding-left: 40px;">
+        <span style="color: var(--emerald)">relevanceScore</span>
+        <span class="annotation">← Claude, offline, 0–1</span>
+      </div>
+      <div class="line animate d5" style="padding-left: 40px;">
+        <span>+ 0.3 × <span style="color: var(--amber)">cosineSim</span>(<span class="dim">profile, product</span>)</span>
+      </div>
+      <div class="animate d5" style="padding-left: 116px;">
+        <span class="annotation">← browser, real-time, decay-weighted</span>
+      </div>
+    </div>
+    <div class="bullet-grid animate d6">
+      <span class="bullet"><span class="dot"></span> No runtime AI calls</span>
+      <span class="bullet"><span class="dot"></span> No server-side personalization</span>
+      <span class="bullet"><span class="dot"></span> No cookies or tracking</span>
+      <span class="bullet"><span class="dot"></span> Just math in the browser</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SLIDE 9 — End -->
+<!-- ============================================================ -->
+<div class="slide" id="s9">
+  <div style="text-align: center;">
+    <h1 class="animate d1" style="font-size: clamp(40px, 5vw, 64px);">Let's see it live<span class="accent">.</span></h1>
+    <p class="subtitle animate d2" style="margin: 0 auto; text-align: center; font-size: 18px;">
+      → Switch to the store
+    </p>
+  </div>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+
+  function show(index) {
+    if (index < 0 || index >= total) return;
+    slides[current].classList.remove('active');
+    current = index;
+    slides[current].classList.add('active');
+    document.getElementById('counter').textContent = `${current + 1} / ${total}`;
+    document.getElementById('progress').style.width = `${((current + 1) / total) * 100}%`;
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); show(current + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); show(current - 1); }
+    if (e.key === 'Home') { e.preventDefault(); show(0); }
+    if (e.key === 'End') { e.preventDefault(); show(total - 1); }
+  });
+
+  // Touch support
+  let touchStartX = 0;
+  document.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; });
+  document.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 50) { dx < 0 ? show(current + 1) : show(current - 1); }
+  });
+
+  show(0);
+</script>
+
+</body>
+</html>
