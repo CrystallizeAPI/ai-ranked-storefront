@@ -219,49 +219,49 @@ Claude returns a JSON array with `score` and `reason` per product. The reason is
 ### Scoring Pipeline
 
 ```
-                   ┌─────────────────────┐
-  Product metadata │  name, artist,      │
-  (from Crystallize)│  price, description │
-                   └────────┬────────────┘
-                            │
-                            ▼
-                   ┌─────────────────────┐
-  Behavioral data  │  carts: 12          │    joined by SKU
-  (from signals)   │  orders: 3          │──────────────────┐
-                   │  conv: 25%          │                  │
-                   └─────────────────────┘                  │
-                                                            │
-                   ┌─────────────────────┐                  │
-  Co-purchase data │  bought with: Let   │                  │
-  (from signals)   │  It Be (J=0.42)...  │─────────────────▶│
-                   └─────────────────────┘                  │
-                                                            ▼
-                                                  ┌─────────────────┐
-                                                  │  Claude prompt   │
-                                                  │  (batch of 50)   │
-                                                  └────────┬────────┘
+                    ┌─────────────────────┐
+  Product metadata  │ name, artist,       │
+  (from Crystallize)│ price, description  │
+                    └────────┬────────────┘
+                             │
+                             ▼
+                    ┌─────────────────────┐
+  Behavioral data   │ carts: 12           │   joined by SKU
+  (from signals)    │ orders: 3           │──────────────────┐
+                    │ conv: 25%           │                  │
+                    └─────────────────────┘                  │
+                                                             │
+                    ┌─────────────────────┐                  │
+  Co-purchase data  │ bought with: Let    │                  │
+  (from signals)    │ It Be (J=0.42)...   │─────────────────▶│
+                    └─────────────────────┘                  │
+                                                             ▼
+                                                   ┌─────────────────┐
+                                                   │ Claude prompt   │
+                                                   │ (batch of 50)   │
+                                                   └────────┬────────┘
                                                            │
                                                            ▼
-                                                  ┌─────────────────┐
-                                                  │  relevanceScore  │
-                                                  │  0.0 – 1.0      │
-                                                  │  + reasoning     │
-                                                  └────────┬────────┘
+                                                   ┌─────────────────┐
+                                                   │ relevanceScore  │
+                                                   │ 0.0 – 1.0       │
+                                                   │ + reasoning     │
+                                                   └────────┬────────┘
                                                            │
                           ┌────────────────────────────────┘
                           ▼
-               ┌──────────────────────┐
-               │ Client-side cosine   │
-               │ similarity           │
-               │                      │
-               │ profileVec = taste   │←── co-purchase graph
-               │ productVec = item    │    (vector expansion)
-               │   + co-purchase      │
-               │   neighbors          │
-               │                      │
-               │ final = relevance    │
-               │ + 0.3 × cos(p, u)   │
-               └──────────────────────┘
+               ┌───────────────────────┐
+               │ Client-side cosine    │
+               │ similarity            │
+               │                       │
+               │ profileVec = taste    │←── co-purchase graph
+               │ productVec = item     │    (vector expansion)
+               │   + co-purchase       │
+               │   neighbors           │
+               │                       │
+               │ final = relevance     │
+               │ + 0.3 × cos(p, u)     │
+               └───────────────────────┘
 ```
 
 ### Design Decisions
