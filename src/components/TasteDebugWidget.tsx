@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   getTasteProfile,
   clearTasteProfile,
@@ -34,10 +35,34 @@ export function TasteDebugWidget() {
   };
 
   return (
-    <div className="fixed bottom-14 left-4 z-50 flex flex-col items-start">
+    <div className="fixed top-6 right-[88px] sm:right-24 lg:right-28 z-50 flex flex-col items-end">
+      {/* Toggle button */}
+      <button
+        onClick={() => setOpen(!open)}
+        className={`flex items-center gap-2 px-3 py-2 rounded-lg border transition-all duration-200 cursor-pointer
+          ${open
+            ? "bg-zinc-900 border-zinc-700 shadow-lg"
+            : "bg-zinc-950/90 border-zinc-800/60 hover:border-zinc-700 hover:bg-zinc-900/80 shadow-md"
+          }`}
+      >
+        <div className={`w-2 h-2 rounded-full transition-colors ${isEmpty ? "bg-zinc-700" : "bg-emerald-500 animate-pulse"}`} />
+        <span className="text-[10px] font-mono uppercase tracking-[0.15em] text-zinc-400">
+          Taste {isEmpty ? "\u2014" : `(${totalSignals})`}
+        </span>
+        <svg
+          className={`w-3 h-3 text-zinc-600 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={2}
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+
       {/* Expanded panel */}
       {open && (
-        <div className="mb-2 w-72 max-h-[70vh] bg-zinc-950/95 backdrop-blur-md border border-zinc-800 rounded-lg shadow-2xl overflow-hidden animate-fade-in-up flex flex-col">
+        <div className="mt-2 w-72 max-h-[70vh] bg-zinc-950/95 backdrop-blur-md border border-zinc-800 rounded-lg shadow-2xl overflow-hidden animate-fade-in-up flex flex-col">
           {/* Header */}
           <div className="flex items-center justify-between px-3 py-2.5 border-b border-zinc-800/80">
             <div className="flex items-center gap-2">
@@ -46,9 +71,16 @@ export function TasteDebugWidget() {
                 Taste Profile
               </span>
             </div>
-            <span className="text-[9px] font-mono text-zinc-600">
-              {totalSignals} signal{totalSignals !== 1 ? "s" : ""}
-            </span>
+            <Link
+              href="/how-it-works"
+              onClick={() => setOpen(false)}
+              className="text-[9px] font-mono uppercase tracking-[0.15em] text-zinc-500 hover:text-emerald-400 transition-colors flex items-center gap-1"
+            >
+              How it works
+              <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </Link>
           </div>
 
           {/* Content */}
@@ -169,30 +201,6 @@ export function TasteDebugWidget() {
           )}
         </div>
       )}
-
-      {/* Toggle button */}
-      <button
-        onClick={() => setOpen(!open)}
-        className={`flex items-center gap-2 px-3 py-2 rounded-lg border transition-all duration-200 cursor-pointer
-          ${open
-            ? "bg-zinc-900 border-zinc-700 shadow-lg"
-            : "bg-zinc-950/90 border-zinc-800/60 hover:border-zinc-700 hover:bg-zinc-900/80 shadow-md"
-          }`}
-      >
-        <div className={`w-2 h-2 rounded-full transition-colors ${isEmpty ? "bg-zinc-700" : "bg-emerald-500 animate-pulse"}`} />
-        <span className="text-[10px] font-mono uppercase tracking-[0.15em] text-zinc-400">
-          Taste {isEmpty ? "—" : `(${totalSignals})`}
-        </span>
-        <svg
-          className={`w-3 h-3 text-zinc-600 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
-        </svg>
-      </button>
     </div>
   );
 }

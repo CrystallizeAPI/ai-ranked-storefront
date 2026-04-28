@@ -108,9 +108,16 @@ The Next.js app reads pre-generated JSON at startup — **zero API calls to Crys
 
 - `src/lib/data.ts` — Loads ranking files and co-purchase graph into memory, falls back to unranked category shards
 - `src/app/[[...segments]]/page.tsx` — Catch-all route for genre/subcategory navigation, server-renders the first 25 products
+- `src/app/product/[sku]/page.tsx` — Product detail page with taste-aware recommendations
+- `src/app/checkout/page.tsx` — Split-view checkout: live recommendations on the left, order summary + form on the right (email-first for browser autofill)
+- `src/app/checkout/confirmation/[orderId]/page.tsx` — Order confirmation page
+- `src/app/how-it-works/page.tsx` — Single-page explainer of the ranking algorithm (linked from the Taste panel)
 - `src/components/InfiniteProductGrid.tsx` — `IntersectionObserver`-based infinite scroll via `/api/products`, with client-side taste re-ranking
+- `src/components/Recommendations.tsx` — Taste-personalized recommendation strip; supports excluding multiple SKUs and grid/list layouts (used on product pages and checkout)
+- `src/components/TasteDebugWidget.tsx` — Top-right taste profile inspector with a link to **How it works**
 - `src/app/api/products/route.ts` — Paginated product JSON endpoint
-- `src/app/api/cart/route.ts` — Cart operations via Crystallize Shop Cart API
+- `src/app/api/cart/route.ts` — Cart + checkout operations via Crystallize Shop Cart / Order APIs (`add`, `remove`, `checkout`)
+- `src/app/api/recommendations/route.ts` — Returns the catalog for client-side re-ranking, with a comma-separated `exclude` list
 - `src/app/api/co-purchase/route.ts` — Serves the co-purchase graph to the client for vector expansion
 
 ### Layer 3: Client-Side Taste Engine (Vector Similarity)
@@ -190,6 +197,18 @@ finalScore = relevanceScore + 0.3 × cosineSimilarity(profileVec, productVec)
 Products that match your taste get a **★ For you** badge and a subtle crimson ring. This runs entirely client-side — the co-purchase graph is fetched once on mount, and all re-ranking is instant.
 
 - `src/lib/taste.ts` — Vector math: `cosineSimilarity()`, `profileToVector()`, `productToVector()`, `computeBoost()`, `rerankProducts()`, co-purchase graph expansion
+
+## Storefront Flow
+
+```
+Browse  →  Product page  →  Add to cart  →  Cart drawer  →  /checkout  →  /checkout/confirmation/[orderId]
+                                                          │
+                          (split view: live recommendations │  order summary + email-first form)
+```
+
+The checkout page renders the same `cart` state as the drawer, so adding a record from the recommendations panel updates the order summary inline — no drawer, no back-and-forth. Email is the first form field with `autocomplete="email"` and `autoFocus` so password managers and browser autofill light up immediately.
+
+A dedicated **How it works** page at `/how-it-works` is linked from the Taste panel header and serves as a one-screen pitch of the ranking algorithm — useful as a backdrop for customer conversations.
 
 ## The Ranking Algorithm in Detail
 
@@ -379,21 +398,30 @@ vinyl-store/
 │   └── generate-rankings.ts
 ├── src/
 │   ├── app/
-│   │   ├── [[...segments]]/page.tsx   # Main storefront page
+│   │   ├── [[...segments]]/page.tsx        # Main storefront page
+│   │   ├── product/[sku]/page.tsx          # Product detail
+│   │   ├── checkout/page.tsx               # Split-view checkout
+│   │   ├── checkout/confirmation/[orderId]/page.tsx
+│   │   ├── how-it-works/page.tsx           # Algorithm pitch page
 │   │   └── api/
-│   │       ├── cart/route.ts          # Cart operations
-│   │       └── products/route.ts      # Paginated product API
+│   │       ├── cart/route.ts               # Cart + checkout operations
+│   │       ├── products/route.ts           # Paginated product API
+│   │       ├── recommendations/route.ts    # Catalog for client re-ranking
+│   │       └── co-purchase/route.ts        # Co-purchase graph
 │   ├── components/
-│   │   ├── InfiniteProductGrid.tsx    # Infinite scroll + taste re-ranking
-│   │   ├── ProductCard.tsx            # Product card with ★ For you badge
-│   │   ├── GenreNav.tsx               # Subcategory navigation
+│   │   ├── InfiniteProductGrid.tsx         # Infinite scroll + taste re-ranking
+│   │   ├── ProductCard.tsx                 # Product card with ★ For you badge
+│   │   ├── Recommendations.tsx             # Taste-personalized strip
+│   │   ├── TasteDebugWidget.tsx            # Top-right taste inspector
+│   │   ├── GenreNav.tsx                    # Subcategory navigation
 │   │   ├── Breadcrumbs.tsx
-│   │   ├── CartDrawer.tsx             # Slide-out cart
+│   │   ├── CartDrawer.tsx                  # Slide-out cart
 │   │   ├── CartButton.tsx
-│   │   ├── CartProvider.tsx           # Cart context + state
-│   │   └── AddToCartButton.tsx        # Records taste on add
+│   │   ├── CartProvider.tsx                # Cart context + state
+│   │   └── AddToCartButton.tsx             # Records taste on add
 │   └── lib/
-│       ├── data.ts                    # Data layer (file → memory)
-│       └── taste.ts                   # Client-side taste engine
+│       ├── data.ts                         # Data layer (file → memory)
+│       ├── crystallize-client.ts           # Shop Cart + Order API helpers
+│       └── taste.ts                        # Client-side taste engine
 └── .env.local
 ```

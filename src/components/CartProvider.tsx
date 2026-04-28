@@ -7,6 +7,7 @@ import {
   useCallback,
   ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 
 interface CartItem {
   name: string;
@@ -65,6 +66,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [loadingSku, setLoadingSku] = useState<string | null>(null);
+  const pathname = usePathname();
 
   const addToCart = useCallback(
     async (sku: string) => {
@@ -78,13 +80,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
           quantity: 1,
         });
         setCart(result);
-        setIsOpen(true);
+        // Don't pop the drawer when the user is already mid-checkout —
+        // the checkout page renders its own live cart summary.
+        if (!pathname?.startsWith("/checkout")) {
+          setIsOpen(true);
+        }
       } finally {
         setIsLoading(false);
         setLoadingSku(null);
       }
     },
-    [cart?.id]
+    [cart?.id, pathname]
   );
 
   const removeFromCart = useCallback(

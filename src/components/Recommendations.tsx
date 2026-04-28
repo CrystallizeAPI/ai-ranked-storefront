@@ -12,12 +12,28 @@ import {
   type TasteProfile,
 } from "@/lib/taste";
 
-const REC_COUNT = 10;
+const DEFAULT_REC_COUNT = 10;
 
-export function Recommendations({ excludeSku }: { excludeSku: string }) {
+export function Recommendations({
+  excludeSku,
+  excludeSkus,
+  count = DEFAULT_REC_COUNT,
+  layout = "grid",
+  heading,
+}: {
+  excludeSku?: string;
+  excludeSkus?: string[];
+  count?: number;
+  layout?: "grid" | "list";
+  heading?: string;
+}) {
   const [allProducts, setAllProducts] = useState<RankedProduct[]>([]);
   const [taste, setTaste] = useState<TasteProfile>({ artists: {}, genres: {} });
   const [loaded, setLoaded] = useState(false);
+
+  const excludeKey = (excludeSkus && excludeSkus.length > 0)
+    ? excludeSkus.join(",")
+    : (excludeSku ?? "");
 
   useEffect(() => {
     setTaste(getTasteProfile());
@@ -35,18 +51,18 @@ export function Recommendations({ excludeSku }: { excludeSku: string }) {
   }, []);
 
   useEffect(() => {
-    fetch(`/api/recommendations?exclude=${encodeURIComponent(excludeSku)}`)
+    fetch(`/api/recommendations?exclude=${encodeURIComponent(excludeKey)}`)
       .then((r) => r.json())
       .then((data) => {
         setAllProducts(data.products);
         setLoaded(true);
       });
-  }, [excludeSku]);
+  }, [excludeKey]);
 
   const recommendations = useMemo(() => {
     if (allProducts.length === 0) return [];
-    return rerankProducts(allProducts, taste).slice(0, REC_COUNT);
-  }, [allProducts, taste]);
+    return rerankProducts(allProducts, taste).slice(0, count);
+  }, [allProducts, taste, count]);
 
   const hasTaste =
     Object.keys(taste.artists).length > 0 ||
@@ -62,12 +78,20 @@ export function Recommendations({ excludeSku }: { excludeSku: string }) {
 
   if (recommendations.length === 0) return null;
 
+  const gridClasses =
+    layout === "list"
+      ? "grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4"
+      : "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4";
+
+  const headingText =
+    heading ?? (hasTaste ? "Recommended for you" : "You might also like");
+
   return (
     <div>
       <h2 className="font-display text-2xl sm:text-3xl uppercase tracking-wide text-zinc-100 mb-6">
-        {hasTaste ? "Recommended for you" : "You might also like"}
+        {headingText}
       </h2>
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+      <div className={gridClasses}>
         {recommendations.map((product, i) => (
           <ProductCard
             key={product.sku}

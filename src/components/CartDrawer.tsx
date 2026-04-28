@@ -1,19 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useCart } from "./CartProvider";
 
 export function CartDrawer() {
-  const { cart, isOpen, isLoading, toggleCart, removeFromCart, updateQuantity, checkout } =
+  const router = useRouter();
+  const { cart, isOpen, isLoading, toggleCart, removeFromCart, updateQuantity } =
     useCart();
-  const [showCheckout, setShowCheckout] = useState(false);
-  const [email, setEmail] = useState("");
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [checkoutError, setCheckoutError] = useState<string | null>(null);
-  const [orderConfirmed, setOrderConfirmed] = useState<string | null>(null);
 
   if (!isOpen) return null;
+
+  const handleCheckout = () => {
+    toggleCart();
+    router.push("/checkout");
+  };
 
   return (
     <>
@@ -148,7 +148,7 @@ export function CartDrawer() {
         </div>
 
         {/* Footer */}
-        {cart && cart.items.length > 0 && !orderConfirmed && (
+        {cart && cart.items.length > 0 && (
           <div className="border-t border-zinc-800 px-6 py-5 space-y-4">
             <div className="flex justify-between items-baseline">
               <span className="font-display text-lg uppercase tracking-wider text-zinc-400">Total</span>
@@ -162,130 +162,16 @@ export function CartDrawer() {
               </span>
             </div>
 
-            {showCheckout ? (
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  setCheckoutError(null);
-                  try {
-                    const result = await checkout(email, firstName, lastName);
-                    if (result.success) {
-                      setOrderConfirmed(result.orderId ?? "confirmed");
-                      setShowCheckout(false);
-                      setEmail("");
-                      setFirstName("");
-                      setLastName("");
-                    }
-                  } catch (err: unknown) {
-                    setCheckoutError(err instanceof Error ? err.message : "Checkout failed");
-                  }
-                }}
-                className="space-y-3"
-              >
-                <div>
-                  <label className="block text-[10px] uppercase tracking-[0.2em] text-zinc-500 mb-1">Email</label>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    className="w-full bg-zinc-900 border border-zinc-800 text-zinc-200 text-sm px-3 py-2 
-                      placeholder:text-zinc-700 focus:outline-none focus:border-crimson/60 transition-colors"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[10px] uppercase tracking-[0.2em] text-zinc-500 mb-1">First name</label>
-                    <input
-                      type="text"
-                      required
-                      value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
-                      placeholder="John"
-                      className="w-full bg-zinc-900 border border-zinc-800 text-zinc-200 text-sm px-3 py-2 
-                        placeholder:text-zinc-700 focus:outline-none focus:border-crimson/60 transition-colors"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] uppercase tracking-[0.2em] text-zinc-500 mb-1">Last name</label>
-                    <input
-                      type="text"
-                      required
-                      value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
-                      placeholder="Doe"
-                      className="w-full bg-zinc-900 border border-zinc-800 text-zinc-200 text-sm px-3 py-2 
-                        placeholder:text-zinc-700 focus:outline-none focus:border-crimson/60 transition-colors"
-                    />
-                  </div>
-                </div>
-
-                {checkoutError && (
-                  <p className="text-xs text-red-400">{checkoutError}</p>
-                )}
-
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => { setShowCheckout(false); setCheckoutError(null); }}
-                    className="flex-1 py-3 font-display text-sm uppercase tracking-[0.25em]
-                      border border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200
-                      transition-all duration-200"
-                  >
-                    Back
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isLoading}
-                    className="flex-1 py-3 font-display text-sm uppercase tracking-[0.25em]
-                      bg-crimson text-white hover:bg-crimson-dark
-                      active:scale-[0.98]
-                      transition-all duration-200
-                      disabled:opacity-40"
-                  >
-                    {isLoading ? "Placing..." : "Place Order"}
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <button
-                onClick={() => setShowCheckout(true)}
-                disabled={isLoading}
-                className="w-full py-3 font-display text-sm uppercase tracking-[0.25em]
-                  bg-crimson text-white hover:bg-crimson-dark
-                  active:scale-[0.98]
-                  transition-all duration-200
-                  disabled:opacity-40"
-              >
-                Checkout
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Order confirmation */}
-        {orderConfirmed && (
-          <div className="border-t border-zinc-800 px-6 py-8 text-center space-y-4">
-            <div className="w-12 h-12 mx-auto rounded-full bg-emerald-900/30 border border-emerald-700/50 flex items-center justify-center">
-              <svg className="w-6 h-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-            <div>
-              <p className="font-display text-xl uppercase tracking-wider text-zinc-100">Order Placed</p>
-              <p className="text-xs text-zinc-500 mt-1">Your records are on their way</p>
-            </div>
             <button
-              onClick={() => {
-                setOrderConfirmed(null);
-                toggleCart();
-              }}
+              onClick={handleCheckout}
+              disabled={isLoading}
               className="w-full py-3 font-display text-sm uppercase tracking-[0.25em]
-                border border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200
-                transition-all duration-200"
+                bg-crimson text-white hover:bg-crimson-dark
+                active:scale-[0.98]
+                transition-all duration-200
+                disabled:opacity-40"
             >
-              Continue Browsing
+              Checkout
             </button>
           </div>
         )}
